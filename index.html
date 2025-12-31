@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Business Ledger Pro</title>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #00cec9;
+            --success: #00b894;
+            --danger: #d63031;
+            --warning: #fdcb6e;
+            --dark: #2d3436;
+            --light: #dfe6e9;
+            --white: #ffffff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; 
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            margin: 0; padding: 10px; min-height: 100vh;
+        }
+
+        /* Security Overlay */
+        #auth-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--dark); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .login-box { background: white; padding: 30px; border-radius: 20px; text-align: center; width: 80%; max-width: 300px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .container { max-width: 500px; margin: auto; background: var(--light); padding: 15px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); }
+        
+        h2 { text-align: center; color: var(--dark); margin-top: 10px; font-weight: 800; }
+
+        /* Dashboard Cards */
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-card { padding: 15px; border-radius: 15px; color: white; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .stat-paid { background: var(--success); }
+        .stat-due { background: var(--danger); }
+        .stat-card small { font-size: 0.8rem; opacity: 0.9; }
+        .stat-card div { font-size: 1.2rem; font-weight: bold; }
+
+        /* Form Styling */
+        .form-section { background: white; padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid #eee; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        
+        .button-group { display: flex; gap: 8px; margin-top: 10px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; color: white; transition: 0.2s; font-size: 14px; }
+        
+        .btn-add { background: var(--primary); }
+        .btn-update { background: var(--warning); color: var(--dark); display: none; }
+        .btn-pdf { background: var(--dark); }
+        .btn-backup { background: #636e72; font-size: 11px; padding: 5px; }
+
+        /* List Items */
+        .record-card { background: white; padding: 15px; border-radius: 15px; margin-bottom: 12px; position: relative; border-left: 5px solid var(--primary); display: flex; justify-content: space-between; align-items: center; }
+        .record-info b { font-size: 1.1rem; color: var(--dark); }
+        .record-info p { margin: 4px 0; color: #636e72; font-size: 0.9rem; }
+        
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; cursor: pointer; }
+        .badge-paid { background: #e1faf4; color: var(--success); }
+        .badge-due { background: #fff0f0; color: var(--danger); }
+
+        .actions { display: flex; flex-direction: column; gap: 5px; }
+        .edit-link { color: var(--primary); font-size: 0.8rem; text-decoration: underline; background: none; color: blue; }
+        .del-link { color: var(--danger); font-size: 0.8rem; background: none; color: red; }
+
+        @media print { .no-print { display: none !important; } body { background: white; } .container { box-shadow: none; } }
+    </style>
+</head>
+<body>
+
+<div id="auth-overlay">
+    <div class="login-box">
+        <h2 style="margin:0 0 15px 0">Store Lock</h2>
+        <input type="password" id="passInput" placeholder="PIN (Default 1234)">
+        <button onclick="checkPass()" class="btn-add" style="width: 100%;">Open Ledger</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="no-print">
+        <h2>🛍️ Sales Manager</h2>
+        
+        <div class="dashboard">
+            <div class="stat-card stat-paid">
+                <small>Collected</small>
+                <div id="totalPaid">₹0</div>
+            </div>
+            <div class="stat-card stat-due">
+                <small>Pending Dues</small>
+                <div id="totalDues">₹0</div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <input type="hidden" id="editId">
+            <input type="date" id="saleDate">
+            <input type="text" id="customer" placeholder="Customer Name">
+            <select id="item">
+                <option value="Saree">👗 Saree</option>
+                <option value="Jewellery">💎 Jewellery</option>
+                <option value="Dress">👚 Dress</option>
+            </select>
+            <input type="number" id="amount" placeholder="Amount (₹)">
+            <select id="status">
+                <option value="Paid">Paid Fully</option>
+                <option value="Due">Has Dues</option>
+            </select>
+            
+            <button id="addBtn" onclick="addSale()" class="btn-add">Add Transaction</button>
+            <button id="updateBtn" onclick="updateSale()" class="btn-update">Update Record</button>
+        </div>
+
+        <div style="display: flex; gap: 5px; margin-bottom: 20px;">
+            <button onclick="window.print()" class="btn-pdf">🖨️ PDF Report</button>
+            <button onclick="exportData()" class="btn-backup">💾 Backup</button>
+        </div>
+    </div>
+
+    <div id="ledgerList">
+        </div>
+</div>
+
+<script>
+    const PIN = "1234";
+    let sales = JSON.parse(localStorage.getItem('androidLedger')) || [];
+
+    // Set default date to today
+    document.getElementById('saleDate').valueAsDate = new Date();
+
+    function checkPass() {
+        if(document.getElementById('passInput').value === PIN) {
+            document.getElementById('auth-overlay').style.display = 'none';
+        } else { alert("Wrong PIN!"); }
+    }
+
+    function addSale() {
+        const customer = document.getElementById('customer').value;
+        const amount = document.getElementById('amount').value;
+        if(!customer || !amount) return alert("Fill all fields");
+
+        const sale = {
+            id: Date.now(),
+            date: document.getElementById('saleDate').value,
+            customer: customer,
+            item: document.getElementById('item').value,
+            amount: parseFloat(amount),
+            status: document.getElementById('status').value
+        };
+        sales.push(sale);
+        refresh();
+        clearForm();
+    }
+
+    function editSale(id) {
+        const sale = sales.find(s => s.id === id);
+        document.getElementById('editId').value = sale.id;
+        document.getElementById('customer').value = sale.customer;
+        document.getElementById('amount').value = sale.amount;
+        document.getElementById('item').value = sale.item;
+        document.getElementById('status').value = sale.status;
+        document.getElementById('saleDate').value = sale.date;
+
+        document.getElementById('addBtn').style.display = 'none';
+        document.getElementById('updateBtn').style.display = 'block';
+        window.scrollTo(0,0);
+    }
+
+    function updateSale() {
+        const id = parseInt(document.getElementById('editId').value);
+        const index = sales.findIndex(s => s.id === id);
+        sales[index] = {
+            id: id,
+            date: document.getElementById('saleDate').value,
+            customer: document.getElementById('customer').value,
+            item: document.getElementById('item').value,
+            amount: parseFloat(document.getElementById('amount').value),
+            status: document.getElementById('status').value
+        };
+        document.getElementById('addBtn').style.display = 'block';
+        document.getElementById('updateBtn').style.display = 'none';
+        refresh();
+        clearForm();
+    }
+
+    function deleteSale(id) {
+        if(confirm("Delete this record permanently?")) {
+            sales = sales.filter(s => s.id !== id);
+            refresh();
+        }
+    }
+
+    function toggleQuick(id) {
+        const sale = sales.find(s => s.id === id);
+        sale.status = (sale.status === 'Paid') ? 'Due' : 'Paid';
+        refresh();
+    }
+
+    function clearForm() {
+        document.getElementById('customer').value = '';
+        document.getElementById('amount').value = '';
+        document.getElementById('saleDate').valueAsDate = new Date();
+    }
+
+    function refresh() {
+        sales.sort((a,b) => new Date(b.date) - new Date(a.date));
+        localStorage.setItem('androidLedger', JSON.stringify(sales));
+        const list = document.getElementById('ledgerList');
+        list.innerHTML = '';
+        
+        let pTotal = 0, dTotal = 0;
+
+        sales.forEach(s => {
+            if(s.status === 'Paid') pTotal += s.amount; else dTotal += s.amount;
+
+            list.innerHTML += `
+                <div class="record-card" style="border-left-color: ${s.status === 'Paid' ? '#00b894' : '#d63031'}">
+                    <div class="record-info">
+                        <b>${s.customer}</b>
+                        <p>${s.item} • ${s.date}</p>
+                        <span class="status-badge badge-${s.status.toLowerCase()}" onclick="toggleQuick(${s.id})">
+                            ${s.status} ⇄
+                        </span>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-weight:bold; font-size: 1.2rem;">₹${s.amount}</div>
+                        <div class="actions no-print">
+                            <button class="edit-link" onclick="editSale(${s.id})">Edit</button>
+                            <button class="del-link" onclick="deleteSale(${s.id})">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById('totalPaid').innerText = "₹" + pTotal;
+        document.getElementById('totalDues').innerText = "₹" + dTotal;
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sales));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "ledger_backup.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    }
+
+    refresh();
+</script>
+
+</body>
+</html>
